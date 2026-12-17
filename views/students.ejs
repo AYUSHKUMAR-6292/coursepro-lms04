@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>All Registered Students - Admin</title>
+</head>
+<body>
+  <%- include('partials/navbar') %>
+
+  <div class="container pb-5">
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+      <div>
+        <h3 class="fw-bolder mb-0"><i class="bi bi-person-lines-fill text-primary me-2"></i>Registered Students (<%= students.length %>)</h3>
+        <small class="text-muted">Saare student accounts aur unke enrolled courses ka direct database view</small>
+      </div>
+      <form action="/students" method="GET" class="d-flex gap-2">
+        <input type="text" name="search" class="form-control form-control-sm" placeholder="Search name, email, phone..." value="<%= search %>" />
+        <button type="submit" class="btn btn-gradient btn-sm">Search</button>
+      </form>
+    </div>
+
+    <div class="card shadow-sm overflow-hidden">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-dark">
+            <tr>
+              <th>Student</th>
+              <th>Contact</th>
+              <th>Enrolled Courses</th>
+              <th>Joined On</th>
+              <th class="text-end">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% if (students.length === 0) { %>
+              <tr>
+                <td colspan="5" class="text-center py-5 text-muted">Abhi koi registered student nahi mila.</td>
+              </tr>
+            <% } %>
+            <% students.forEach(s => { %>
+              <% const list = studentMap[(s.email || '').toLowerCase()] || []; %>
+              <tr>
+                <td>
+                  <div class="d-flex align-items-center gap-2">
+                    <% if (s.photo) { %>
+                      <a href="<%= s.photo %>" target="_blank">
+                        <img src="<%= s.photo %>" alt="<%= s.name %>" class="rounded-circle border" style="width: 42px; height: 42px; object-fit: cover;" />
+                      </a>
+                    <% } else { %>
+                      <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold" style="width: 42px; height: 42px;">
+                        <%= s.name.charAt(0).toUpperCase() %>
+                      </div>
+                    <% } %>
+                    <div class="fw-bold"><%= s.name %></div>
+                  </div>
+                </td>
+                <td>
+                  <div class="small"><%= s.email %></div>
+                  <small class="text-muted"><i class="bi bi-telephone me-1"></i><%= s.phone %></small>
+                </td>
+                <td>
+                  <% if (list.length === 0) { %>
+                    <span class="badge bg-secondary-subtle text-secondary-emphasis">Not Enrolled Yet</span>
+                  <% } else { %>
+                    <% list.forEach(title => { %>
+                      <span class="badge bg-primary-subtle text-primary-emphasis me-1 mb-1"><%= title %></span>
+                    <% }) %>
+                  <% } %>
+                </td>
+                <td class="small text-muted"><%= new Date(s.createdAt).toLocaleDateString('en-IN') %></td>
+                <td class="text-end">
+                  <form action="/students/delete/<%= s._id %>" method="POST" onsubmit="return confirm('Is student account ko delete karein?')">
+                    <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                  </form>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <%- include('partials/footer') %>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

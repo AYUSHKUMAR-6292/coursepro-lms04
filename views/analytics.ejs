@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Analytics & Revenue</title>
+</head>
+<body class="bg-body-tertiary">
+  <%- include('partials/navbar') %>
+
+  <div class="container pb-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <h3 class="fw-bold mb-0"><i class="bi bi-bar-chart-line-fill text-primary me-2"></i>Institute Revenue & Analytics</h3>
+        <small class="text-muted">Live financial overview, enrollments aur certificates</small>
+      </div>
+      <a href="/courses" class="btn btn-outline-secondary btn-sm">Back to Dashboard</a>
+    </div>
+
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-lg-3">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-body">
+            <small class="text-muted">Total Revenue (Paid)</small>
+            <h3 class="fw-bold text-success mb-0">₹<%= summary.totalRevenue.toLocaleString('en-IN') %></h3>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-body">
+            <small class="text-muted">Pending Fees</small>
+            <h3 class="fw-bold text-warning mb-0">₹<%= summary.pendingRevenue.toLocaleString('en-IN') %></h3>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-body">
+            <small class="text-muted">Registered Students</small>
+            <h3 class="fw-bold text-primary mb-0"><%= summary.totalStudents %></h3>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-body">
+            <small class="text-muted">Certificates Issued</small>
+            <h3 class="fw-bold text-info mb-0"><%= summary.certificatesIssued %></h3>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+      <div class="col-lg-7">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-header bg-body fw-bold">Enrollments by Course</div>
+          <div class="card-body"><canvas id="courseChart" height="140"></canvas></div>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-header bg-body fw-bold">Courses by Category</div>
+          <div class="card-body"><canvas id="categoryChart" height="140"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-body fw-bold">Recent Fee Transactions & Certificates</div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead>
+              <tr>
+                <th>Receipt</th>
+                <th>Student</th>
+                <th>Course</th>
+                <th>Fees</th>
+                <th>Method</th>
+                <th>Status</th>
+                <th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% recentEnrollments.forEach(item => { %>
+                <tr>
+                  <td><span class="badge bg-secondary"><%= item.receiptNo || 'LEGACY' %></span></td>
+                  <td class="fw-semibold"><%= item.studentName %></td>
+                  <td><%= item.course ? item.course.title : 'Deleted' %></td>
+                  <td>₹<%= (item.amountPaid || (item.course ? item.course.fees : 0) || 0).toLocaleString('en-IN') %></td>
+                  <td><%= item.paymentMethod || 'UPI' %></td>
+                  <td>
+                    <span class="badge <%= (item.paymentStatus || 'Paid') === 'Paid' ? 'bg-success' : 'bg-warning text-dark' %>">
+                      <%= item.paymentStatus || 'Paid' %>
+                    </span>
+                  </td>
+                  <td class="text-end text-nowrap">
+                    <form action="/analytics/toggle-payment/<%= item._id %>" method="POST" class="d-inline">
+                      <button type="submit" class="btn btn-sm btn-outline-primary" title="Toggle Paid/Pending">
+                        <i class="bi bi-arrow-repeat"></i>
+                      </button>
+                    </form>
+                    <a href="/receipt/<%= item._id %>" class="btn btn-sm btn-outline-secondary" title="PDF Receipt">
+                      <i class="bi bi-file-earmark-pdf"></i>
+                    </a>
+                    <a href="/certificate/<%= item._id %>" class="btn btn-sm btn-outline-warning" title="Issue/Download Certificate">
+                      <i class="bi bi-award"></i>
+                    </a>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script id="chartData" type="application/json"><%- JSON.stringify(chartPayload) %></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script>
+    const data = JSON.parse(document.getElementById('chartData').textContent);
+
+    new Chart(document.getElementById('courseChart'), {
+      type: 'bar',
+      data: {
+        labels: data.courseLabels.length ? data.courseLabels : ['No Enrollments Yet'],
+        datasets: [{
+          label: 'Students Enrolled',
+          data: data.courseCounts.length ? data.courseCounts : [0],
+          backgroundColor: '#2563eb',
+          borderRadius: 6
+        }]
+      },
+      options: { responsive: true, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+    });
+
+    new Chart(document.getElementById('categoryChart'), {
+      type: 'doughnut',
+      data: {
+        labels: data.categoryLabels.length ? data.categoryLabels : ['No Courses'],
+        datasets: [{
+          data: data.categoryCounts.length ? data.categoryCounts : [1],
+          backgroundColor: ['#2563eb', '#16a34a', '#d97706', '#dc2626', '#7c3aed', '#0891b2']
+        }]
+      },
+      options: { responsive: true }
+    });
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

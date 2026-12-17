@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title><%= course.title %> - CoursePro LMS</title>
+</head>
+<body>
+  <%- include('partials/navbar') %>
+
+  <div class="container pb-5">
+    <a href="/courses" class="btn btn-outline-secondary btn-sm mb-3 rounded-pill px-3">
+      <i class="bi bi-arrow-left me-1"></i>Back to Courses
+    </a>
+
+    <div class="row g-4">
+      <!-- Left: Course Info + Syllabus + Reviews -->
+      <div class="col-lg-8">
+        <div class="card shadow-sm overflow-hidden mb-4">
+          <% if (course.thumbnail) { %>
+            <img src="<%= course.thumbnail %>" alt="<%= course.title %>" class="w-100" style="max-height: 320px; object-fit: cover;" />
+          <% } %>
+          <div class="card-body p-4">
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+              <div>
+                <span class="badge bg-dark me-1"><%= course.code %></span>
+                <span class="badge bg-info text-dark me-1"><%= course.category || 'Web Development' %></span>
+                <span class="badge bg-primary me-1"><i class="bi bi-people me-1"></i><%= enrolledCount %> Enrolled</span>
+                <span class="badge bg-warning text-dark" id="headerRatingBadge"><i class="bi bi-star-fill me-1"></i>New Course</span>
+                <h2 class="fw-bolder mt-2 mb-1"><%= course.title %></h2>
+                <p class="text-muted mb-0">Lead Instructor: <strong><%= course.instructor %></strong></p>
+              </div>
+              <span class="badge fs-6 <%= (course.status || 'Active') === 'Active' ? 'bg-success' : 'bg-secondary' %>">
+                <%= course.status || 'Active' %>
+              </span>
+            </div>
+
+            <div class="row text-center g-3 my-3">
+              <div class="col-6 col-sm-3">
+                <div class="p-3 bg-body-tertiary rounded-4">
+                  <small class="text-muted d-block">Duration</small>
+                  <strong><%= course.duration || '3 Months' %></strong>
+                </div>
+              </div>
+              <div class="col-6 col-sm-3">
+                <div class="p-3 bg-body-tertiary rounded-4">
+                  <small class="text-muted d-block">Fees</small>
+                  <strong class="text-primary">₹<%= (course.fees || 0).toLocaleString('en-IN') %></strong>
+                </div>
+              </div>
+              <div class="col-6 col-sm-3">
+                <div class="p-3 bg-body-tertiary rounded-4">
+                  <small class="text-muted d-block">Credits</small>
+                  <strong><%= course.credits %></strong>
+                </div>
+              </div>
+              <div class="col-6 col-sm-3">
+                <div class="p-3 bg-body-tertiary rounded-4">
+                  <small class="text-muted d-block">Video Lessons</small>
+                  <strong><%= (course.lessons || []).length %></strong>
+                </div>
+              </div>
+            </div>
+
+            <h5 class="fw-bold mt-4">About This Course</h5>
+            <p class="text-body-secondary" style="white-space: pre-line;">
+              <%= course.description || 'Is course ke liye koi description add nahi ki gayi hai.' %>
+            </p>
+
+            <% if ((course.lessons || []).length > 0) { %>
+              <h5 class="fw-bold mt-4">Course Curriculum (<%= course.lessons.length %> Lessons)</h5>
+              <ul class="list-group list-group-flush mb-3">
+                <% course.lessons.forEach((l, i) => { %>
+                  <li class="list-group-item bg-transparent d-flex justify-content-between align-items-center px-0">
+                    <span><i class="bi bi-play-circle-fill text-primary me-2"></i><strong><%= i + 1 %>.</strong> <%= l.title %></span>
+                    <span class="badge bg-body-tertiary text-body"><%= l.duration %></span>
+                  </li>
+                <% }) %>
+              </ul>
+            <% } %>
+
+            <% if (admin) { %>
+              <div class="d-flex gap-2 mt-4 flex-wrap">
+                <a href="/classroom/<%= course._id %>" class="btn btn-gradient">
+                  <i class="bi bi-camera-video me-1"></i>Manage Video Lessons
+                </a>
+                <a href="/courses/edit/<%= course._id %>" class="btn btn-warning">
+                  <i class="bi bi-pencil me-1"></i>Edit Course
+                </a>
+                <form action="/courses/delete/<%= course._id %>" method="POST" onsubmit="return confirm('Course delete karein?')">
+                  <button type="submit" class="btn btn-danger"><i class="bi bi-trash me-1"></i>Delete</button>
+                </form>
+              </div>
+            <% } %>
+          </div>
+        </div>
+
+        <!-- 5-Star Ratings & Student Reviews Card -->
+        <div class="card shadow-sm">
+          <div class="card-body p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+              <h5 class="fw-bold mb-0"><i class="bi bi-star-fill text-warning me-2"></i>Student Ratings & Reviews</h5>
+              <span class="text-muted small" id="reviewCountText">Loading reviews...</span>
+            </div>
+
+            <% if (student) { %>
+              <form action="/reviews/<%= course._id %>" method="POST" class="p-3 rounded-4 bg-body-tertiary mb-4">
+                <div class="row g-2 align-items-center mb-2">
+                  <div class="col-sm-4">
+                    <label class="form-label small fw-semibold mb-1">Your Rating</label>
+                    <select name="rating" class="form-select form-select-sm">
+                      <option value="5">★★★★★ (5 - Excellent)</option>
+                      <option value="4">★★★★☆ (4 - Very Good)</option>
+                      <option value="3">★★★☆☆ (3 - Good)</option>
+                      <option value="2">★★☆☆☆ (2 - Average)</option>
+                      <option value="1">★☆☆☆☆ (1 - Needs Work)</option>
+                    </select>
+                  </div>
+                  <div class="col-sm-8">
+                    <label class="form-label small fw-semibold mb-1">Write Your Review</label>
+                    <input type="text" name="comment" class="form-control form-control-sm" placeholder="Course kaisa laga? Apna experience share karein..." required />
+                  </div>
+                </div>
+                <button type="submit" class="btn btn-gradient btn-sm px-3">Submit Review</button>
+              </form>
+            <% } %>
+
+            <div id="reviewsList" class="d-grid gap-3"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Smart Admission & Live Coupon Checkout -->
+      <div class="col-lg-4">
+        <div class="card shadow-sm sticky-top" style="top: 90px;">
+          <div class="card-body p-4">
+            <h5 class="fw-bold mb-3"><i class="bi bi-bag-check-fill text-primary me-2"></i>Course Admission</h5>
+
+            <div class="p-3 rounded-4 bg-body-tertiary mb-3">
+              <div class="d-flex justify-content-between align-items-center">
+                <span class="text-muted small">Payable Fee</span>
+                <div>
+                  <span id="strikeFee" class="text-muted text-decoration-line-through small me-1 d-none">
+                    ₹<%= (course.fees || 0).toLocaleString('en-IN') %>
+                  </span>
+                  <span id="finalFeeDisplay" class="fs-3 fw-bolder text-primary">
+                    ₹<%= (course.fees || 0).toLocaleString('en-IN') %>
+                  </span>
+                </div>
+              </div>
+              <div id="couponFeedback" class="small mt-1"></div>
+            </div>
+
+            <% if ((course.status || 'Active') !== 'Active') { %>
+              <div class="alert alert-secondary mb-0">Is course mein abhi admission band hai.</div>
+            <% } else if (student) { %>
+              <form action="/pro-checkout/<%= course._id %>" method="POST">
+                <div class="mb-3">
+                  <label class="form-label small fw-semibold">Have a Promo Code?</label>
+                  <div class="input-group input-group-sm">
+                    <input type="text" name="couponCode" id="couponInput" class="form-control text-uppercase" placeholder="Try WELCOME20" />
+                    <button type="button" id="applyCouponBtn" class="btn btn-outline-primary fw-semibold">Apply</button>
+                  </div>
+                </div>
+
+                <div class="mb-3">
+                  <label class="form-label small fw-semibold">Select Payment Mode</label>
+                  <select name="paymentMethod" class="form-select">
+                    <option value="UPI">UPI (Instant Paid + PDF Receipt)</option>
+                    <option value="Card">Debit / Credit Card (Instant Paid)</option>
+                    <option value="Cash at Institute">Cash at Institute Desk (Pending)</option>
+                  </select>
+                </div>
+
+                <button type="submit" class="btn btn-gradient w-100 py-2 mb-2">
+                  <i class="bi bi-lock-fill me-1"></i>Pay & Enroll Now
+                </button>
+              </form>
+              <a href="/classroom/<%= course._id %>" class="btn btn-outline-primary w-100 btn-sm">
+                Already Enrolled? Open Classroom
+              </a>
+            <% } else { %>
+              <p class="small text-muted">Video classes, promo discounts, PDF fee receipt aur verified certificate ke liye Student account banayein:</p>
+              <a href="/student/auth?tab=register" class="btn btn-gradient w-100 py-2 mb-2">
+                <i class="bi bi-person-plus me-1"></i>Create Free Student Account
+              </a>
+              <a href="/student/auth?tab=login" class="btn btn-outline-secondary w-100 btn-sm">
+                Already have an account? Login
+              </a>
+            <% } %>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <%- include('partials/footer') %>
+
+  <script>
+    const courseId = '<%= course._id %>';
+
+    function esc(str) {
+      const div = document.createElement('div');
+      div.textContent = str || '';
+      return div.innerHTML;
+    }
+
+    // Live Coupon Applier
+    const applyBtn = document.getElementById('applyCouponBtn');
+    if (applyBtn) {
+      applyBtn.addEventListener('click', async () => {
+        const code = document.getElementById('couponInput').value.trim();
+        const feedback = document.getElementById('couponFeedback');
+        if (!code) return;
+        const res = await fetch(`/api/apply-coupon?code=${encodeURIComponent(code)}&courseId=${courseId}`);
+        const data = await res.json();
+        if (data.valid) {
+          document.getElementById('strikeFee').classList.remove('d-none');
+          document.getElementById('finalFeeDisplay').textContent = '₹' + data.finalFee.toLocaleString('en-IN');
+          feedback.className = 'small mt-1 text-success fw-semibold';
+          feedback.textContent = data.message;
+        } else {
+          feedback.className = 'small mt-1 text-danger';
+          feedback.textContent = data.message;
+        }
+      });
+    }
+
+    // Load Course Reviews
+    fetch(`/api/reviews/${courseId}`)
+      .then((r) => r.json())
+      .then((data) => {
+        const countEl = document.getElementById('reviewCountText');
+        const badgeEl = document.getElementById('headerRatingBadge');
+        const listEl = document.getElementById('reviewsList');
+
+        if (data.count > 0) {
+          countEl.textContent = `${data.avg} / 5 (${data.count} reviews)`;
+          badgeEl.innerHTML = `<i class="bi bi-star-fill me-1"></i>${data.avg} (${data.count})`;
+          listEl.innerHTML = data.reviews.map((rev) => `
+            <div class="p-3 rounded-4 border">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <div class="d-flex align-items-center gap-2">
+                  ${rev.studentPhoto ? `<img src="${esc(rev.studentPhoto)}" class="rounded-circle" style="width:32px;height:32px;object-fit:cover;">` : `<i class="bi bi-person-circle fs-4 text-primary"></i>`}
+                  <strong class="small">${esc(rev.studentName)}</strong>
+                </div>
+                <span class="star-rating small">${'★'.repeat(rev.rating)}${'☆'.repeat(5 - rev.rating)}</span>
+              </div>
+              <p class="mb-0 small text-body-secondary">${esc(rev.comment)}</p>
+            </div>
+          `).join('');
+        } else {
+          countEl.textContent = 'Abhi koi review nahi hai';
+          listEl.innerHTML = '<p class="text-muted small mb-0">Is course ka pehla review dene wale student banein!</p>';
+        }
+      });
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

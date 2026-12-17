@@ -1,0 +1,113 @@
+<script>
+  (function () {
+    const savedTheme = localStorage.getItem('theme') || 'light';
+    document.documentElement.setAttribute('data-bs-theme', savedTheme);
+  })();
+</script>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet" />
+<link href="/css/style.css" rel="stylesheet" />
+
+<div class="promo-bar py-2 text-center px-2">
+  <i class="bi bi-stars me-1"></i>
+  New Admission Offer: Use promo code <span class="promo-code-pill mx-1">WELCOME20</span> for instant 20% OFF + Free Verified Certificate!
+</div>
+
+<nav class="navbar navbar-expand-lg navbar-dark glass-navbar sticky-top shadow-sm mb-4">
+  <div class="container">
+    <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="/courses">
+      <span class="brand-icon-box">
+        <i class="bi bi-mortarboard-fill text-white fs-5"></i>
+      </span>
+      <span>CoursePro <span class="text-info">LMS</span></span>
+    </a>
+
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <div class="collapse navbar-collapse justify-content-end" id="mainNav">
+      <div class="d-flex align-items-center gap-2 flex-wrap mt-3 mt-lg-0">
+        <a href="/verify" class="btn btn-outline-light btn-sm border-opacity-25">
+          <i class="bi bi-patch-check-fill me-1 text-warning"></i>Verify
+        </a>
+
+        <button type="button" id="themeToggle" class="btn btn-outline-light btn-sm border-opacity-25" title="Light/Dark Mode">
+          <i class="bi bi-moon-stars-fill" id="themeIcon"></i>
+        </button>
+
+        <% if (student) { %>
+          <a href="/my-courses" class="btn btn-gradient btn-sm px-3">
+            <i class="bi bi-play-circle-fill me-1"></i>My Courses
+          </a>
+          <span class="text-light small d-flex align-items-center gap-2 px-2">
+            <% if (student.photo) { %>
+              <img src="<%= student.photo %>" alt="avatar" class="rounded-circle border border-info" style="width: 28px; height: 28px; object-fit: cover;" />
+            <% } %>
+            <strong><%= student.name %></strong>
+          </span>
+          <form action="/student/logout" method="POST" class="d-inline m-0">
+            <button type="submit" class="btn btn-outline-light btn-sm">Logout</button>
+          </form>
+        <% } else if (!admin) { %>
+          <a href="/student/auth?tab=login" class="btn btn-gradient btn-sm px-3">
+            <i class="bi bi-person-circle me-1"></i>Student Login
+          </a>
+        <% } %>
+
+        <% if (admin) { %>
+          <a href="/analytics" class="btn btn-outline-warning btn-sm">
+            <i class="bi bi-bar-chart-line-fill me-1"></i>Analytics
+          </a>
+          <a href="/students" class="btn btn-outline-light btn-sm">
+            <i class="bi bi-person-lines-fill me-1 text-info"></i>Students
+          </a>
+          <a href="/enrollments" class="btn btn-outline-info btn-sm">
+            <i class="bi bi-people-fill me-1"></i>Enrollments
+          </a>
+          <a href="/coupons" class="btn btn-outline-success btn-sm">
+            <i class="bi bi-ticket-perforated-fill me-1"></i>Coupons
+          </a>
+          <a href="/courses/new" class="btn btn-gradient btn-sm">
+            <i class="bi bi-plus-circle me-1"></i>Add Course
+          </a>
+          <form action="/logout" method="POST" class="d-inline m-0">
+            <button type="submit" class="btn btn-danger btn-sm">Logout</button>
+          </form>
+        <% } else if (!student) { %>
+          <a href="/login" class="btn btn-outline-light btn-sm">
+            <i class="bi bi-shield-lock me-1"></i>Admin
+          </a>
+        <% } %>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<div class="container">
+  <% if (flash) { %>
+    <div class="alert alert-<%= flash.type %> alert-dismissible fade show shadow-sm border-0 rounded-4" role="alert">
+      <%= flash.message %>
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+  <% } %>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const btn = document.getElementById('themeToggle');
+    const icon = document.getElementById('themeIcon');
+    function syncIcon(theme) {
+      icon.className = theme === 'dark' ? 'bi bi-sun-fill text-warning' : 'bi bi-moon-stars-fill';
+    }
+    syncIcon(document.documentElement.getAttribute('data-bs-theme') || 'light');
+    btn.addEventListener('click', () => {
+      const current = document.documentElement.getAttribute('data-bs-theme') || 'light';
+      const next = current === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-bs-theme', next);
+      localStorage.setItem('theme', next);
+      syncIcon(next);
+    });
+  });
+</script>

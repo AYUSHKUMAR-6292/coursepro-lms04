@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Classroom - <%= course.title %></title>
+</head>
+<body>
+  <%- include('partials/navbar') %>
+
+  <div class="container pb-5">
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+      <div>
+        <span class="badge bg-dark me-1"><%= course.code %></span>
+        <span class="badge bg-info text-dark"><%= course.category %></span>
+        <h3 class="fw-bolder mb-0 mt-1"><%= course.title %></h3>
+      </div>
+      <div class="d-flex gap-2 flex-wrap">
+        <% if (enrollment) { %>
+          <a href="/receipt/<%= enrollment._id %>" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-file-earmark-pdf me-1"></i>Fee Receipt
+          </a>
+          <% if (enrollment.certificateId) { %>
+            <a href="/certificate/<%= enrollment._id %>" class="btn btn-warning btn-sm fw-semibold">
+              <i class="bi bi-award-fill me-1"></i>Download Certificate
+            </a>
+          <% } %>
+        <% } %>
+        <a href="<%= student ? '/my-courses' : '/courses' %>" class="btn btn-outline-primary btn-sm">Back</a>
+      </div>
+    </div>
+
+    <div class="row g-4">
+      <!-- Left: Video Player + Study Notes + Live Doubt Q&A -->
+      <div class="col-lg-8">
+        <% if (activeLesson) { %>
+          <div class="card shadow-sm overflow-hidden mb-4">
+            <% if (embedUrl) { %>
+              <div class="ratio ratio-16x9 bg-dark">
+                <iframe src="<%= embedUrl %>" title="<%= activeLesson.title %>" allowfullscreen></iframe>
+              </div>
+            <% } else { %>
+              <div class="p-5 bg-dark text-white text-center">
+                <i class="bi bi-link-45deg fs-1 d-block mb-2"></i>
+                <p class="mb-2">Video link direct browser mein khol kar dekhein:</p>
+                <a href="<%= activeLesson.videoUrl %>" target="_blank" class="btn btn-gradient btn-sm">Open Video Link</a>
+              </div>
+            <% } %>
+
+            <div class="card-body p-4">
+              <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <div>
+                  <h4 class="fw-bold mb-1">Lesson <%= activeIndex + 1 %>: <%= activeLesson.title %></h4>
+                  <small class="text-muted"><i class="bi bi-clock me-1"></i><%= activeLesson.duration %> · Instructor: <%= course.instructor %></small>
+                </div>
+
+                <% if (enrollment) { %>
+                  <% const isDone = completedSet.has(activeLesson._id.toString()); %>
+                  <form action="/classroom/<%= course._id %>/lessons/<%= activeLesson._id %>/toggle" method="POST">
+                    <input type="hidden" name="currentIndex" value="<%= activeIndex %>" />
+                    <button type="submit" class="btn <%= isDone ? 'btn-success' : 'btn-outline-success' %> fw-semibold">
+                      <i class="bi <%= isDone ? 'bi-check-circle-fill' : 'bi-circle' %> me-1"></i>
+                      <%= isDone ? 'Completed' : 'Mark as Complete' %>
+                    </button>
+                  </form>
+                <% } %>
+              </div>
+
+              <hr />
+              <h6 class="fw-bold"><i class="bi bi-journal-text text-primary me-1"></i>Study Notes & Key Points</h6>
+              <p class="text-body-secondary mb-0" style="white-space: pre-line;">
+                <%= activeLesson.notes || 'Is lesson ke liye koi extra notes add nahi kiye gaye hain.' %>
+              </p>
+            </div>
+          </div>
+        <% } else { %>
+          <div class="card shadow-sm text-center py-5 mb-4">
+            <div class="card-body">
+              <i class="bi bi-camera-video-off fs-1 text-muted d-block mb-2"></i>
+              <h5>Abhi is course mein koi video lesson add nahi hua hai</h5>
+              <p class="text-muted small">Admin right side wale panel se YouTube video lessons add kar sakta hai.</p>
+            </div>
+          </div>
+        <% } %>
+
+        <!-- Live Classroom Doubt / Discussion Box -->
+        <div class="card shadow-sm">
+          <div class="card-body p-4">
+            <h5 class="fw-bold mb-3"><i class="bi bi-chat-dots-fill text-primary me-2"></i>Classroom Doubts & Discussion</h5>
+
+            <form action="/doubts/<%= course._id %>" method="POST" class="mb-4">
+              <div class="input-group">
+                <input type="text" name="question" class="form-control" placeholder="Koi doubt ya sawaal poochein..." required />
+                <button type="submit" class="btn btn-gradient px-4">Post Doubt</button>
+              </div>
+            </form>
+
+            <div id="doubtsList" class="d-grid gap-3">
+              <p class="text-muted small mb-0">Loading discussions...</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Progress + Playlist + Admin Lesson Builder -->
+      <div class="col-lg-4">
+        <% if (enrollment) { %>
+          <div class="card shadow-sm mb-3">
+            <div class="card-body">
+              <div class="d-flex justify-content-between small fw-semibold mb-1">
+                <span>Course Progress</span>
+                <span><%= progress %>%</span>
+              </div>
+              <div class="progress mb-2" style="height: 10px;">
+                <div class="progress-bar bg-success" style="width: <%= progress %>%"></div>
+              </div>
+              <% if (enrollment.certificateId) { %>
+                <small class="text-success fw-semibold">
+                  <i class="bi bi-patch-check-fill me-1"></i>Certificate Unlocked (<%= enrollment.certificateId %>)
+                </small>
+              <% } else { %>
+                <small class="text-muted">Saare lessons complete karein certificate unlock karne ke liye.</small>
+              <% } %>
+            </div>
+          </div>
+        <% } %>
+
+        <div class="card shadow-sm mb-3 overflow-hidden">
+          <div class="card-header bg-body fw-bold">
+            <i class="bi bi-list-ul me-2 text-primary"></i>Course Curriculum (<%= lessons.length %>)
+          </div>
+          <div class="list-group list-group-flush">
+            <% if (lessons.length === 0) { %>
+              <div class="list-group-item text-muted small py-3">Koi lesson nahi hai.</div>
+            <% } %>
+            <% lessons.forEach((l, idx) => { %>
+              <% const done = completedSet.has(l._id.toString()); %>
+              <div class="list-group-item d-flex justify-content-between align-items-center <%= idx === activeIndex ? 'active' : '' %>">
+                <a href="/classroom/<%= course._id %>?lesson=<%= idx %>" class="text-decoration-none flex-grow-1 <%= idx === activeIndex ? 'text-white' : 'text-body' %>">
+                  <div class="fw-semibold small">
+                    <i class="bi <%= done ? 'bi-check-circle-fill text-success' : 'bi-play-circle' %> me-1"></i>
+                    <%= idx + 1 %>. <%= l.title %>
+                  </div>
+                  <small class="<%= idx === activeIndex ? 'text-white-50' : 'text-muted' %>"><%= l.duration %></small>
+                </a>
+                <% if (admin) { %>
+                  <form action="/classroom/<%= course._id %>/lessons/<%= l._id %>/delete" method="POST" class="ms-2" onsubmit="return confirm('Lesson delete karein?')">
+                    <button type="submit" class="btn btn-sm btn-danger py-0 px-1"><i class="bi bi-trash"></i></button>
+                  </form>
+                <% } %>
+              </div>
+            <% }) %>
+          </div>
+        </div>
+
+        <% if (admin) { %>
+          <div class="card shadow-sm">
+            <div class="card-header bg-body fw-bold text-primary">
+              <i class="bi bi-plus-circle me-1"></i>Add Video Lesson (Admin)
+            </div>
+            <div class="card-body">
+              <form action="/classroom/<%= course._id %>/lessons" method="POST">
+                <div class="mb-2">
+                  <label class="form-label small fw-semibold">Lesson Title</label>
+                  <input type="text" name="title" class="form-control form-control-sm" placeholder="Lecture 1: Introduction" required />
+                </div>
+                <div class="mb-2">
+                  <label class="form-label small fw-semibold">YouTube Video URL</label>
+                  <input type="url" name="videoUrl" class="form-control form-control-sm" placeholder="https://www.youtube.com/watch?v=..." required />
+                </div>
+                <div class="mb-2">
+                  <label class="form-label small fw-semibold">Duration</label>
+                  <input type="text" name="duration" class="form-control form-control-sm" placeholder="25 min" value="20 min" />
+                </div>
+                <div class="mb-3">
+                  <label class="form-label small fw-semibold">Study Notes</label>
+                  <textarea name="notes" class="form-control form-control-sm" rows="3" placeholder="Important formulas ya topics..."></textarea>
+                </div>
+                <button type="submit" class="btn btn-gradient btn-sm w-100">Add Lesson</button>
+              </form>
+            </div>
+          </div>
+        <% } %>
+      </div>
+    </div>
+  </div>
+
+  <%- include('partials/footer') %>
+
+  <script>
+    const courseId = '<%= course._id %>';
+    const isAdminUser = <%= admin ? 'true' : 'false' %>;
+
+    function esc(str) {
+      const d = document.createElement('div');
+      d.textContent = str || '';
+      return d.innerHTML;
+    }
+
+    fetch(`/api/doubts/${courseId}`)
+      .then((r) => r.json())
+      .then((data) => {
+        const container = document.getElementById('doubtsList');
+        if (!data.doubts || data.doubts.length === 0) {
+          container.innerHTML = '<p class="text-muted small mb-0">Abhi koi doubt post nahi hua hai. Pehla sawaal poochein!</p>';
+          return;
+        }
+
+        container.innerHTML = data.doubts.map((d) => `
+          <div class="p-3 rounded-4 border bg-body-tertiary">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+              <div class="d-flex align-items-center gap-2">
+                ${d.studentPhoto ? `<img src="${esc(d.studentPhoto)}" class="rounded-circle" style="width:30px;height:30px;object-fit:cover;">` : `<i class="bi bi-person-circle fs-5 text-primary"></i>`}
+                <div>
+                  <strong class="small d-block">${esc(d.studentName)}</strong>
+                  <small class="text-muted" style="font-size:0.72rem;">${new Date(d.createdAt).toLocaleDateString('en-IN')}</small>
+                </div>
+              </div>
+              ${isAdminUser ? `
+                <form action="/doubts/${d._id}/delete" method="POST" onsubmit="return confirm('Delete doubt?')">
+                  <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2"><i class="bi bi-trash"></i></button>
+                </form>
+              ` : ''}
+            </div>
+            <p class="mb-2 fw-medium">${esc(d.question)}</p>
+            ${d.reply ? `
+              <div class="p-2 px-3 rounded-3 bg-success bg-opacity-10 border border-success border-opacity-25 small">
+                <strong class="text-success"><i class="bi bi-patch-check-fill me-1"></i>${esc(d.repliedBy || 'Instructor')}:</strong>
+                <span class="ms-1">${esc(d.reply)}</span>
+              </div>
+            ` : ''}
+            ${isAdminUser ? `
+              <form action="/doubts/${d._id}/reply" method="POST" class="d-flex gap-2 mt-2">
+                <input type="text" name="reply" class="form-control form-control-sm" placeholder="${d.reply ? 'Update reply...' : 'Write instructor reply...'}" required />
+                <button type="submit" class="btn btn-sm btn-primary text-nowrap">Reply</button>
+              </form>
+            ` : ''}
+          </div>
+        `).join('');
+      });
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

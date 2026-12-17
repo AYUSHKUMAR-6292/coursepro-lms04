@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Promo Coupons Manager - Admin</title>
+</head>
+<body>
+  <%- include('partials/navbar') %>
+
+  <div class="container pb-5">
+    <h3 class="fw-bolder mb-4"><i class="bi bi-ticket-perforated-fill text-success me-2"></i>Promo Coupons Manager</h3>
+
+    <div class="row g-4">
+      <div class="col-lg-4">
+        <div class="card shadow-sm">
+          <div class="card-body p-4">
+            <h5 class="fw-bold mb-3">Create New Coupon</h5>
+            <form action="/coupons" method="POST">
+              <div class="mb-3">
+                <label class="form-label small fw-semibold">Coupon Code</label>
+                <input type="text" name="code" class="form-control text-uppercase" placeholder="e.g. DIWALI50" required />
+              </div>
+              <div class="mb-3">
+                <label class="form-label small fw-semibold">Discount Type</label>
+                <select name="discountType" class="form-select">
+                  <option value="percent">Percentage (% OFF)</option>
+                  <option value="flat">Flat Amount (₹ OFF)</option>
+                </select>
+              </div>
+              <div class="mb-3">
+                <label class="form-label small fw-semibold">Discount Value</label>
+                <input type="number" name="discountValue" class="form-control" min="1" placeholder="20 ya 500" required />
+              </div>
+              <button type="submit" class="btn btn-gradient w-100">Create Coupon</button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-8">
+        <div class="card shadow-sm overflow-hidden">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-dark">
+                <tr>
+                  <th>Code</th>
+                  <th>Discount</th>
+                  <th>Times Used</th>
+                  <th>Status</th>
+                  <th class="text-end">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% if (coupons.length === 0) { %>
+                  <tr><td colspan="5" class="text-center py-4 text-muted">Koi coupon nahi hai.</td></tr>
+                <% } %>
+                <% coupons.forEach(c => { %>
+                  <tr>
+                    <td><span class="badge bg-dark fs-6"><%= c.code %></span></td>
+                    <td class="fw-bold text-success">
+                      <%= c.discountType === 'percent' ? `${c.discountValue}% OFF` : `₹${c.discountValue} OFF` %>
+                    </td>
+                    <td><%= c.usedCount %></td>
+                    <td>
+                      <span class="badge <%= c.isActive ? 'bg-success' : 'bg-secondary' %>">
+                        <%= c.isActive ? 'Active' : 'Disabled' %>
+                      </span>
+                    </td>
+                    <td class="text-end text-nowrap">
+                      <form action="/coupons/toggle/<%= c._id %>" method="POST" class="d-inline">
+                        <button type="submit" class="btn btn-sm btn-outline-primary">Toggle</button>
+                      </form>
+                      <form action="/coupons/delete/<%= c._id %>" method="POST" class="d-inline" onsubmit="return confirm('Delete coupon?')">
+                        <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                      </form>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <%- include('partials/footer') %>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
